@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { groupMembers, layoutBracket } from './bracket';
 import { parseConfig, type Phase, type TournamentConfig } from './config';
+import { demoConfig, demoMatches, demoMatchesAfter } from './demo';
 import { bracketOrder, generatePlan, type Source } from './plan';
 import { rank, tally } from './standings';
 import {
@@ -325,6 +327,28 @@ describe('computeView', () => {
 		]);
 	});
 
+	it('names the winner once every match is finished', () => {
+		const strongest = (h: number, a: number): [number, number] =>
+			h < a ? [40 - h, 0] : [0, 40 - a];
+		const winner = (phases: Phase[], until?: (match: Match) => boolean) => {
+			const cfg = config(8, phases);
+			return computeView(cfg, play(cfg, strongest, until), {}).winner;
+		};
+		const third = [groups(2), knockout(4, { placement: 'third' })];
+		expect(winner(third)).toBe(0);
+		expect(winner(third, (m) => m.place !== 3)).toBe(null);
+		expect(winner([groups(2), knockout(8, { format: 'finals' })])).toBe(0);
+		expect(winner([groups(1)])).toBe(0);
+		expect(winner([groups(2)])).toBe(null);
+	});
+
+	it('names no winner of a group while the top teams are level', () => {
+		const cfg = config(3, [groups(1)]);
+		const matches = play(cfg, () => [1, 1]);
+		expect(computeView(cfg, matches, {}).winner).toBe(null);
+		expect(computeView(cfg, matches, { 'group-0': [2, 0, 1] }).winner).toBe(2);
+	});
+
 	it('detects corrections that would change matches already played', () => {
 		const cfg = config(4, [groups(1), knockout(2)]);
 		const matches = play(cfg, (h, a) => (h < a ? [9 - h, 0] : [0, 9 - a]));
@@ -380,6 +404,72 @@ describe('splitPhases', () => {
 		expect(phases.map((p) => [p.index, p.isGroups, p.matches.length])).toEqual([
 			[0, true, 6],
 			[1, false, 1]
+		]);
+	});
+});
+
+describe('preview layout', () => {
+	it('places every knockout match once, without overlaps, right of its feeders', () => {
+		for (const placement of ['none', 'third', 'all'] as const)
+			for (let teams = 2; teams <= 64; teams++) {
+				const plan = generatePlan(config(teams, [knockout(teams, { placement })]));
+				const nodes = layoutBracket(plan);
+				expect(new Set(nodes.map(({ match }) => match.number)).size).toBe(plan.length);
+				expect(nodes).toHaveLength(plan.length);
+				for (const a of nodes) {
+					expect(a.feeders.every((feeder) => feeder.column < a.column)).toBe(true);
+					expect(
+						nodes.some((b) => a !== b && a.column === b.column && Math.abs(a.row - b.row) < 1)
+					).toBe(false);
+				}
+			}
+	});
+
+	it('puts the final between the semi-finals and third place below', () => {
+		const nodes = layoutBracket(generatePlan(config(4, [knockout(4, { placement: 'third' })])));
+		const at = (size: number, place: number) =>
+			nodes.filter(({ match }) => match.size === size && match.place === place);
+		expect(at(4, 1).map(({ row }) => row)).toEqual([0, 1]);
+		expect(at(2, 1)).toMatchObject([{ column: 1, row: 0.5 }]);
+		expect(at(2, 3)).toMatchObject([{ column: 1, row: 2 }]);
+	});
+
+	it('lists group members in seeding order', () => {
+		const plan = generatePlan(config(5, [groups(2)]));
+		expect(groupMembers(plan)).toEqual([
+			{ group: 0, members: [0, 1, 2].map((team) => ({ type: 'team', team })) },
+			{ group: 1, members: [3, 4].map((team) => ({ type: 'team', team })) }
+		]);
+	});
+});
+
+describe('demo tournament', () => {
+	const live = (matches: Match[]) => matches.filter((match) => matchStatus(match) === 'live');
+
+	it('plays two groups and a quarter-final whose teams are known', () => {
+		const { participants, ties } = computeView(demoConfig, demoMatches, {});
+		expect(ties).toEqual([]);
+		const playing = live(demoMatches);
+		expect(playing.map(({ group, size }) => group ?? `last ${size}`)).toEqual([0, 2, 'last 8']);
+		for (const { number } of playing)
+			expect(Object.values(participants[number])).not.toContain(null);
+		expect(participants[demoMatches.length]).toEqual({ home: null, away: null });
+	});
+
+	it('changes the live matches in turn, then back again', () => {
+		const added = (changes: number) =>
+			live(demoMatchesAfter(changes)).map(
+				({ homeScore }, i) => homeScore! - live(demoMatches)[i].homeScore!
+			);
+		expect([0, 1, 2, 3, 4, 5, 6, 7].map(added)).toEqual([
+			[0, 0, 0],
+			[1, 0, 0],
+			[1, 1, 0],
+			[1, 1, 1],
+			[0, 1, 1],
+			[0, 0, 1],
+			[0, 0, 0],
+			[1, 0, 0]
 		]);
 	});
 });

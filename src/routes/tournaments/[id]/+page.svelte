@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import GroupTables from '#lib/components/GroupTables.svelte';
 	import MatchFilter from '#lib/components/MatchFilter.svelte';
+	import RollingNumber from '#lib/components/RollingNumber.svelte';
 	import {
 		formatDateTime,
 		formatDay,
@@ -38,6 +39,13 @@
 	);
 	const live = $derived(shown.filter((match) => matchStatus(match) === 'live'));
 
+	// Independent of the filter, which only decides which matches and tables are listed.
+	const playing = $derived(
+		data.matches
+			.filter((match) => matchStatus(match) === 'live')
+			.flatMap(({ number }) => [data.participants[number].home, data.participants[number].away])
+	);
+
 	$effect(() => {
 		const timer = setInterval(() => {
 			// A failed refresh keeps the last known state; the next one tries again.
@@ -61,7 +69,9 @@
 		</span>
 		<span class="home">{participantLabel(who.home, match.home, data.teams)}</span>
 		<span class={['score', { live: status === 'live' }]}>
-			{#if status === 'scheduled'}{m.versus()}{:else}{match.homeScore}:{match.awayScore}{/if}
+			{#if match.homeScore === null || match.awayScore === null}{m.versus()}{:else}<RollingNumber
+					value={match.homeScore}
+				/>:<RollingNumber value={match.awayScore} />{/if}
 		</span>
 		<span>{participantLabel(who.away, match.away, data.teams)}</span>
 	</li>
@@ -92,7 +102,11 @@
 		<h2>
 			{m.phase_n({ n: index + 1 })}: {isGroups ? m.group_phase() : m.knockout_phase()}
 		</h2>
-		<GroupTables groups={tables.filter(({ phase }) => phase === index)} teams={data.teams} />
+		<GroupTables
+			groups={tables.filter(({ phase }) => phase === index)}
+			teams={data.teams}
+			{playing}
+		/>
 		<details class="card">
 			<summary>{m.schedule()}</summary>
 			<ul>
@@ -110,6 +124,13 @@
 	<p>{m.filter_empty()}</p>
 {/each}
 
+{#if data.winner !== null}
+	<p class="card winner">
+		<span aria-hidden="true">🏆</span>
+		{m.winner({ team: data.teams[data.winner] })}
+	</p>
+{/if}
+
 <style>
 	ul {
 		list-style: none;
@@ -126,6 +147,13 @@
 	}
 	li:last-child {
 		border-bottom: 0;
+	}
+	.winner {
+		margin-top: 1.5rem;
+		text-align: center;
+		font-size: 1.5rem;
+		font-weight: 700;
+		overflow-wrap: anywhere;
 	}
 	.day {
 		display: block;

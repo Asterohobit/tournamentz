@@ -1,10 +1,11 @@
 <script lang="ts">
 	import '../app.css';
+	import { browser } from '$app/env';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import favicon from '#lib/assets/favicon.svg';
 	import { m } from '#lib/paraglide/messages.js';
-	import { getLocale, locales, setLocale } from '#lib/paraglide/runtime.js';
+	import { getLocale, locales, overwriteGetLocale, setLocale } from '#lib/paraglide/runtime.js';
 	import { THEMES } from '#lib/theme.ts';
 	import type { LayoutProps } from './$types';
 
@@ -12,6 +13,17 @@
 
 	const themeLabels = { system: m.theme_system, light: m.theme_light, dark: m.theme_dark };
 	const languageNames = { en: 'English', de: 'Deutsch' };
+
+	// Messages ask Paraglide for the locale, so reading it from state re-renders them on a change
+	// without a reload, which would discard unsaved input. The server keeps its locale per request.
+	let locale = $state(getLocale());
+	if (browser) overwriteGetLocale(() => locale);
+
+	function changeLocale(next: typeof locale) {
+		void setLocale(next, { reload: false });
+		locale = next;
+		document.documentElement.lang = next;
+	}
 
 	function setTheme(theme: string) {
 		document.documentElement.dataset.theme = theme;
@@ -31,11 +43,11 @@
 	<div class="controls">
 		<select
 			aria-label={m.language()}
-			value={getLocale()}
-			onchange={(e) => void setLocale(e.currentTarget.value as (typeof locales)[number])}
+			value={locale}
+			onchange={(e) => changeLocale(e.currentTarget.value as typeof locale)}
 		>
-			{#each locales as locale (locale)}<option value={locale}>
-					{languageNames[locale]}
+			{#each locales as option (option)}<option value={option}>
+					{languageNames[option]}
 				</option>{/each}
 		</select>
 		<select

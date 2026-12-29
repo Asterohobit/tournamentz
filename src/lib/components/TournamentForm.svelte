@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
 	import { enhance } from '$app/forms';
+	import PlanPreview from '#lib/components/PlanPreview.svelte';
 	import { configErrorLabel } from '#lib/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import {
@@ -130,170 +131,198 @@
 {/snippet}
 
 <h1>{heading(config.name.trim())}</h1>
-<form
-	method="post"
-	{@attach enhance(
-		() =>
-			({ update }) =>
-				update({ reset: false })
-	)}
->
-	<input type="hidden" name="config" value={JSON.stringify(config)} />
-	{#if locked}<p class="muted">{m.locked()}</p>{/if}
+<div class="planner">
+	<form
+		method="post"
+		{@attach enhance(
+			() =>
+				({ update }) =>
+					update({ reset: false })
+		)}
+	>
+		<input type="hidden" name="config" value={JSON.stringify(config)} />
+		{#if locked}<p class="muted">{m.locked()}</p>{/if}
 
-	<section class="card">
-		<h2>{m.general()}</h2>
-		<label>{m.tournament_name()}<input required maxlength="100" bind:value={config.name} /></label>
-		<fieldset class="plain fields" disabled={locked}>
-			<label>
-				{m.start()}<input type="datetime-local" required bind:value={config.start} />
-			</label>
-			{@render number(m.pitches(), 'pitches')}
-			{@render number(m.match_minutes(), 'matchMinutes')}
-			{@render number(m.break_minutes(), 'breakMinutes')}
-			{@render number(m.phase_break_minutes(), 'phaseBreakMinutes')}
-		</fieldset>
-	</section>
-
-	<section class="card">
-		<h2>{m.teams()}</h2>
-		<label class="narrow">
-			{m.participants()}
-			<input
-				type="number"
-				required
-				disabled={locked}
-				min={LIMITS.teams[0]}
-				max={LIMITS.teams[1]}
-				bind:value={participants}
-				oninput={resizeTeams}
-			/>
-		</label>
-		<p class="muted">{m.teams_hint()}</p>
-		<div class="fields">
-			{#each config.teams, i (i)}
-				<input
-					aria-label={m.team_n({ n: i + 1 })}
-					placeholder="Team {i + 1}"
-					maxlength="100"
-					bind:value={config.teams[i]}
-				/>
-			{/each}
-		</div>
-	</section>
-
-	<fieldset class="plain" disabled={locked}>
 		<section class="card">
-			<h2>{m.phases()}</h2>
-			{#each config.phases as phase, i (i)}
-				<div class="phase">
-					<h3>
-						{m.phase_n({ n: i + 1 })}: {phase.type === 'groups'
-							? m.group_phase()
-							: m.knockout_phase()}
-					</h3>
-					<div class="fields">
-						{#if phase.type === 'groups'}
-							<label>
-								{m.number_of_groups()}
-								<input
-									type="number"
-									required
-									min={LIMITS.groups[0]}
-									max={LIMITS.groups[1]}
-									bind:value={phase.groups}
-								/>
-							</label>
-						{:else}
-							<label>
-								{m.format()}
-								<select bind:value={phase.format}>
-									{#each FORMATS as format (format)}
-										<option value={format}>{formatLabels[format]()}</option>
-									{/each}
-								</select>
-							</label>
-							{#if phase.format === 'bracket'}
-								<label>
-									{m.placement()}
-									<select bind:value={phase.placement}>
-										{#each PLACEMENTS as placement (placement)}
-											<option value={placement}>{placementLabels[placement]()}</option>
-										{/each}
-									</select>
-								</label>
-							{/if}
-						{/if}
-						{#if i > 0}
-							<label>
-								{m.entrants()}
-								<input
-									type="number"
-									required
-									min={LIMITS.teams[0]}
-									max={LIMITS.teams[1]}
-									bind:value={phase.entrants}
-								/>
-							</label>
-							{#if phase.type === 'groups' || phase.format === 'bracket'}
-								<label>
-									{m.connection()}
-									<select bind:value={phase.connection}>
-										{#each CONNECTIONS as connection (connection)}
-											{#if connection !== 'samePlace' || phase.type === 'groups'}
-												<option value={connection}>{connectionLabels[connection]()}</option>
-											{/if}
-										{/each}
-									</select>
-								</label>
-							{/if}
-						{/if}
-					</div>
-					{#if i > 0}<p class="muted">{m.entrants_hint()}</p>{/if}
-					<button type="button" onclick={() => removePhase(i)}>{m.remove_phase()}</button>
-				</div>
-			{/each}
-			<div class="actions">
-				<button type="button" disabled={!canAdd} onclick={() => addPhase('groups')}>
-					{m.add_group_phase()}
-				</button>
-				<button type="button" disabled={!canAdd} onclick={() => addPhase('knockout')}>
-					{m.add_knockout_phase()}
-				</button>
+			<h2>{m.general()}</h2>
+			<label>
+				{m.tournament_name()}<input required maxlength="100" bind:value={config.name} />
+			</label>
+			<fieldset class="plain fields" disabled={locked}>
+				<label>
+					{m.start()}<input type="datetime-local" required bind:value={config.start} />
+				</label>
+				{@render number(m.pitches(), 'pitches')}
+				{@render number(m.match_minutes(), 'matchMinutes')}
+				{@render number(m.break_minutes(), 'breakMinutes')}
+				{@render number(m.phase_break_minutes(), 'phaseBreakMinutes')}
+			</fieldset>
+		</section>
+
+		<section class="card">
+			<h2>{m.teams()}</h2>
+			<label class="narrow">
+				{m.participants()}
+				<input
+					type="number"
+					required
+					disabled={locked}
+					min={LIMITS.teams[0]}
+					max={LIMITS.teams[1]}
+					bind:value={participants}
+					oninput={resizeTeams}
+				/>
+			</label>
+			<div class="fields">
+				{#each config.teams, i (i)}
+					<input
+						aria-label={m.team_n({ n: i + 1 })}
+						placeholder="Team {i + 1}"
+						maxlength="100"
+						bind:value={config.teams[i]}
+					/>
+				{/each}
 			</div>
 		</section>
 
-		<section class="card">
-			<h2>{m.tie_breakers()}</h2>
-			<p class="muted">{m.tie_breakers_hint()}</p>
-			<ol
-				bind:this={list}
-				onpointermove={drag}
-				onpointerup={() => (dragged = null)}
-				onpointercancel={() => (dragged = null)}
-			>
-				{#each config.tieBreakers as tieBreaker, i (tieBreaker)}
-					<li>
-						<button
-							type="button"
-							class={{ dragged: dragged === tieBreaker }}
-							onpointerdown={(event) => startDrag(event, tieBreaker)}
-							onkeydown={(event) => moveByKey(event, tieBreaker, i)}
-						>
-							<span class="muted" aria-hidden="true">⠿</span>
-							{i + 1}. {tieLabels[tieBreaker]()}
-						</button>
-					</li>
+		<fieldset class="plain" disabled={locked}>
+			<section class="card">
+				<h2>{m.phases()}</h2>
+				{#each config.phases as phase, i (i)}
+					<div class="phase">
+						<h3>
+							{m.phase_n({ n: i + 1 })}: {phase.type === 'groups'
+								? m.group_phase()
+								: m.knockout_phase()}
+						</h3>
+						<div class="fields">
+							{#if phase.type === 'groups'}
+								<label>
+									{m.number_of_groups()}
+									<input
+										type="number"
+										required
+										min={LIMITS.groups[0]}
+										max={LIMITS.groups[1]}
+										bind:value={phase.groups}
+									/>
+								</label>
+							{:else}
+								<label>
+									{m.format()}
+									<select bind:value={phase.format}>
+										{#each FORMATS as format (format)}
+											<option value={format}>{formatLabels[format]()}</option>
+										{/each}
+									</select>
+								</label>
+								{#if phase.format === 'bracket'}
+									<label>
+										{m.placement()}
+										<select bind:value={phase.placement}>
+											{#each PLACEMENTS as placement (placement)}
+												<option value={placement}>{placementLabels[placement]()}</option>
+											{/each}
+										</select>
+									</label>
+								{/if}
+							{/if}
+							{#if i > 0}
+								<label>
+									{m.entrants()}
+									<input
+										type="number"
+										required
+										min={LIMITS.teams[0]}
+										max={LIMITS.teams[1]}
+										bind:value={phase.entrants}
+									/>
+								</label>
+								{#if phase.type === 'groups' || phase.format === 'bracket'}
+									<label>
+										{m.connection()}
+										<select bind:value={phase.connection}>
+											{#each CONNECTIONS as connection (connection)}
+												{#if connection !== 'samePlace' || phase.type === 'groups'}
+													<option value={connection}>{connectionLabels[connection]()}</option>
+												{/if}
+											{/each}
+										</select>
+									</label>
+								{/if}
+							{/if}
+						</div>
+						{#if i > 0}<p class="muted">{m.entrants_hint()}</p>{/if}
+						<button type="button" onclick={() => removePhase(i)}>{m.remove_phase()}</button>
+					</div>
 				{/each}
-			</ol>
-		</section>
-	</fieldset>
+				<div class="actions">
+					<button type="button" disabled={!canAdd} onclick={() => addPhase('groups')}>
+						{m.add_group_phase()}
+					</button>
+					<button type="button" disabled={!canAdd} onclick={() => addPhase('knockout')}>
+						{m.add_knockout_phase()}
+					</button>
+				</div>
+			</section>
 
-	{#if error}<p class="error" role="alert">{configErrorLabel(error)}</p>{/if}
-	<button class="primary">{submitLabel}</button>
-</form>
+			<section class="card">
+				<h2>{m.tie_breakers()}</h2>
+				<p class="muted">{m.tie_breakers_hint()}</p>
+				<ol
+					bind:this={list}
+					onpointermove={drag}
+					onpointerup={() => (dragged = null)}
+					onpointercancel={() => (dragged = null)}
+				>
+					{#each config.tieBreakers as tieBreaker, i (tieBreaker)}
+						<li>
+							<button
+								type="button"
+								class={{ dragged: dragged === tieBreaker }}
+								onpointerdown={(event) => startDrag(event, tieBreaker)}
+								onkeydown={(event) => moveByKey(event, tieBreaker, i)}
+							>
+								<span class="muted" aria-hidden="true">⠿</span>
+								{i + 1}. {tieLabels[tieBreaker]()}
+							</button>
+						</li>
+					{/each}
+				</ol>
+			</section>
+		</fieldset>
+
+		{#if error}<p class="error" role="alert">{configErrorLabel(error)}</p>{/if}
+		<button class="primary">{submitLabel}</button>
+	</form>
+	<aside><PlanPreview {config} /></aside>
+</div>
 
 <style>
+	.planner > * {
+		min-width: 0;
+	}
+	aside {
+		margin-top: 1rem;
+	}
+	@media (min-width: 64rem) {
+		:global(main:has(.planner)) {
+			max-width: 96rem;
+		}
+		.planner {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 1rem;
+			align-items: start;
+		}
+		aside {
+			position: sticky;
+			top: 1rem;
+			max-height: calc(100vh - 2rem);
+			margin-top: 0;
+			overflow-y: auto;
+		}
+	}
 	.plain {
 		border: 0;
 		margin: 0;

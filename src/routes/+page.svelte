@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import DemoBackdrop from '#lib/components/DemoBackdrop.svelte';
 	import { formatDateTime } from '#lib/labels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { PageProps } from './$types';
@@ -26,6 +27,7 @@
 		<p>{m.no_tournaments()}</p>
 	{/each}
 {:else}
+	<DemoBackdrop />
 	<h1>Tournamentz</h1>
 	<p>{m.tagline()}</p>
 	<a class="button primary" href={resolve('/login')}>{m.login()}</a>

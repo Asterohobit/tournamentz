@@ -68,6 +68,15 @@ button,
 	display: inline-block;
 	cursor: pointer;
 	text-decoration: none;
+	transition: background-color 0.15s;
+}
+@media (hover: hover) {
+	:is(button, .button):hover:not(:disabled) {
+		background: color-mix(in srgb, var(--surface) 85%, var(--accent));
+	}
+	.primary:is(button, .button):hover:not(:disabled) {
+		background: color-mix(in srgb, var(--accent) 85%, var(--text));
+	}
 }
 button:disabled {
 	opacity: 0.4;

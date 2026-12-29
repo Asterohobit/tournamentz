@@ -24,6 +24,8 @@ export type View = {
 	groups: GroupTable[];
 	/** Ties the organiser has to break before the next phase can be filled. */
 	ties: Tie[];
+	/** Set once all matches are finished; null if the last phase has several groups. */
+	winner: number | null;
 };
 
 export const STATUSES = ['scheduled', 'live', 'finished'] as const;
@@ -155,7 +157,17 @@ export function computeView(
 	const groups = [...new Set(matches.flatMap((m) => (m.group === null ? [] : [m.group])))]
 		.sort((a, b) => a - b)
 		.map((g) => group(g).table);
-	return { participants, groups, ties: [...ties.values()] };
+
+	const last = matches.at(-1)!;
+	const final = matches.find(({ size, place }) => size === 2 && place === 1);
+	const lastGroups = groups.filter(({ phase }) => phase === last.phase);
+	let winner: number | null = null;
+	if (matches.every(({ finished }) => finished)) {
+		if (final) winner = resolve({ type: 'winner', match: final.number });
+		else if (lastGroups.length === 1)
+			winner = resolve({ type: 'group', group: lastGroups[0].group, place: 1 });
+	}
+	return { participants, groups, ties: [...ties.values()], winner };
 }
 
 /** True if a match that already has a score would get different participants. */

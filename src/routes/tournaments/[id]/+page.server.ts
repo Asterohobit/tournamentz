@@ -5,7 +5,7 @@ import { computeView } from '#lib/tournament/view.ts';
 /** Public: everyone with the link can watch. */
 export const load: PageServerLoad = async ({ params, locals }) => {
 	const { config, decisions, matches, ownerId } = await getTournament(params.id);
-	const { participants, groups } = computeView(config, matches, decisions);
+	const { participants, groups, winner } = computeView(config, matches, decisions);
 	return {
 		id: params.id,
 		name: config.name,
@@ -14,6 +14,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		isOwner: locals.user?.id === ownerId,
 		matches,
 		participants,
-		groups
+		groups,
+		winner
 	};
 };
