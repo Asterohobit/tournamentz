@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://github.com/Asterohobit/tournamentz/actions/workflows/code-quality.yml"><img src="https://github.com/Asterohobit/tournamentz/actions/workflows/code-quality.yml/badge.svg?branch=main" alt="Code quality"></a>
   <a href="https://github.com/Asterohobit/tournamentz/actions/workflows/test-coverage.yml"><img src="https://github.com/Asterohobit/tournamentz/actions/workflows/test-coverage.yml/badge.svg?branch=main" alt="Test coverage"></a>
-  <img src="https://img.shields.io/badge/version-0.0.0-blue" alt="version 0.0.0">
+  <img src="https://img.shields.io/badge/version-0.1.0-blue" alt="version 0.1.0">
 </p>
 
 Plan and carry out tournaments of any kind with Tournamentz.
