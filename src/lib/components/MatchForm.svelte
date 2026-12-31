@@ -35,7 +35,8 @@
 	autocomplete="off"
 	{@attach enhance(() => async ({ result, update }) => {
 		await update({ reset: false });
-		if (result.type === 'success') edited = { ...saved };
+		// Not from `saved`: it is still outdated if saving another match superseded this refresh.
+		if (result.type === 'success') edited = result.data!.saved as typeof edited;
 	})}
 >
 	<input type="hidden" name="number" value={match.number} />

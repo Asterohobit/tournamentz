@@ -48,6 +48,7 @@ export const actions: Actions = {
 		if (changesPlayedMatches(updated, before, computeView(config, updated, decisions)))
 			return fail(400, { number, error: 'conflict' as const });
 		await saveScore(id, number, score);
+		return { saved: { home: homeScore, away: awayScore, live: homeScore !== null && !finished } };
 	},
 
 	tie: async (event) => {
