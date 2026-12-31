@@ -1,19 +1,16 @@
 <script lang="ts">
 	import { prefersReducedMotion } from 'svelte/motion';
-	import Bracket from '#lib/components/Bracket.svelte';
 	import GroupTables from '#lib/components/GroupTables.svelte';
-	import RollingNumber from '#lib/components/RollingNumber.svelte';
-	import { matchLabel, participantLabel } from '#lib/labels.ts';
+	import LiveBracket from '#lib/components/LiveBracket.svelte';
 	import { m } from '#lib/paraglide/messages.js';
-	import { demoConfig, demoMatches, demoMatchesAfter } from '#lib/tournament/demo.ts';
-	import type { PlannedMatch, Source } from '#lib/tournament/plan.ts';
+	import { demoConfig, demoMatchesAfter } from '#lib/tournament/demo.ts';
 	import { computeView, matchStatus, splitPhases } from '#lib/tournament/view.ts';
 
 	const { teams } = demoConfig;
 	let changes = $state(0);
 	const matches = $derived(demoMatchesAfter(changes));
 	const { participants, groups } = $derived(computeView(demoConfig, matches, {}));
-	const knockout = splitPhases(demoMatches)[1].matches;
+	const knockout = $derived(splitPhases(matches)[1].matches);
 	const playing = $derived(
 		matches
 			.filter((match) => matchStatus(match) === 'live')
@@ -29,13 +26,6 @@
 	});
 </script>
 
-{#snippet side(team: number | null, source: Source, score: number | null, live: boolean)}
-	<div class={['side', { live }]}>
-		<span>{participantLabel(team, source, teams)}</span>
-		{#if score !== null}<RollingNumber value={score} />{/if}
-	</div>
-{/snippet}
-
 <!-- Decoration only: hidden from assistive technology and not focusable. -->
 <div class="backdrop" aria-hidden="true" inert>
 	<div class="screen">
@@ -45,19 +35,7 @@
 		</div>
 		<div>
 			<h2>{m.knockout_phase()}</h2>
-			<Bracket matches={knockout}>
-				{#snippet children({ number }: PlannedMatch)}
-					{const match = $derived(matches[number - 1])}
-					{const { home, away } = $derived(participants[number])}
-					{const live = $derived(matchStatus(match) === 'live')}
-					<div class="muted">
-						{matchLabel(match)}
-						{#if live}<strong class="live-note">{m.live()}</strong>{/if}
-					</div>
-					{@render side(home, match.home, match.homeScore, live)}
-					{@render side(away, match.away, match.awayScore, live)}
-				{/snippet}
-			</Bracket>
+			<LiveBracket matches={knockout} {participants} {teams} />
 		</div>
 	</div>
 </div>
@@ -89,14 +67,6 @@
 	}
 	.groups {
 		flex: 1;
-	}
-	.side {
-		display: flex;
-		justify-content: space-between;
-		gap: 0.5rem;
-	}
-	.live {
-		color: var(--danger);
 	}
 	/* Too narrow for both phases side by side: the knockout phase with the live matches comes first. */
 	@media (max-width: 48rem) {

@@ -2,6 +2,7 @@
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import GroupTables from '#lib/components/GroupTables.svelte';
+	import LiveBracket from '#lib/components/LiveBracket.svelte';
 	import MatchFilter from '#lib/components/MatchFilter.svelte';
 	import RollingNumber from '#lib/components/RollingNumber.svelte';
 	import {
@@ -102,11 +103,22 @@
 		<h2>
 			{m.phase_n({ n: index + 1 })}: {isGroups ? m.group_phase() : m.knockout_phase()}
 		</h2>
-		<GroupTables
-			groups={tables.filter(({ phase }) => phase === index)}
-			teams={data.teams}
-			{playing}
-		/>
+		{#if isGroups}
+			<GroupTables
+				groups={tables.filter(({ phase }) => phase === index)}
+				teams={data.teams}
+				{playing}
+			/>
+		{:else}
+			<!-- Always the whole tree: the filter only narrows down the schedule below. -->
+			<div class="card">
+				<LiveBracket
+					matches={data.matches.filter(({ phase }) => phase === index)}
+					participants={data.participants}
+					teams={data.teams}
+				/>
+			</div>
+		{/if}
 		<details class="card">
 			<summary>{m.schedule()}</summary>
 			<ul>

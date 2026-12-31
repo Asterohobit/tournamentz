@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="src/lib/assets/favicon.svg" alt="Tournamentz logo" width="128" height="128">
+  <img src=".github/banner.svg" alt="Tournamentz: group tables and a knockout tree with live results" width="100%">
 </p>
 
 # Tournamentz
