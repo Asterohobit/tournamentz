@@ -52,3 +52,16 @@ export const formatDateTime = (start: string) =>
 	format(start, { dateStyle: 'full', timeStyle: 'short' });
 export const formatDay = (start: string) => format(start, { dateStyle: 'full' });
 export const formatTime = (start: string) => format(start, { timeStyle: 'short' });
+/** Includes the dates if the times are on different days. */
+export const formatTimeRange = (start: string, end: string) =>
+	new Intl.DateTimeFormat(getLocale(), {
+		hour: 'numeric',
+		minute: '2-digit',
+		timeZone: 'UTC'
+	}).formatRange(new Date(`${start}Z`), new Date(`${end}Z`));
+/** A full hour on a time axis; midnight is shown as the day that begins. */
+export const formatHour = (time: string) =>
+	format(
+		time,
+		time.endsWith('T00:00') ? { day: 'numeric', month: 'numeric' } : { hour: 'numeric' }
+	);

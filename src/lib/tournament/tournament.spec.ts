@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { groupMembers, layoutBracket } from './bracket';
 import { parseConfig, type Phase, type TournamentConfig } from './config';
 import { demoConfig, demoMatches, demoMatchesAfter } from './demo';
-import { bracketOrder, generatePlan, type Source } from './plan';
+import { bracketOrder, generatePlan, phaseTimes, type Source } from './plan';
 import { rank, tally } from './standings';
 import {
 	changesPlayedMatches,
@@ -70,6 +70,35 @@ function play(
 
 const label = (s: Source) =>
 	s.type === 'group' ? 'ABCDEFGHIJKLMNOP'[s.group] + s.place : JSON.stringify(s);
+
+describe('phaseTimes', () => {
+	it('places the phases on an axis of full hours', () => {
+		// 4 teams on 2 pitches: 3 slots, then 30 minutes break, then 2 slots.
+		const cfg = config(4, [groups(1), knockout(4)], { start: '2027-06-05T10:15' });
+		const { phases, ticks } = phaseTimes(generatePlan(cfg), cfg.matchMinutes);
+		expect(phases.map(({ start, end }) => [start.slice(11), end.slice(11)])).toEqual([
+			['10:15', '10:49'],
+			['11:19', '11:41']
+		]);
+		expect(phases[0].left).toBeCloseTo(12.5);
+		expect(phases[0].width).toBeCloseTo((34 / 120) * 100);
+		expect(ticks.map(({ time, position }) => [time.slice(11), position])).toEqual([
+			['10:00', 0],
+			['11:00', 50],
+			['12:00', 100]
+		]);
+	});
+
+	it('limits the number of ticks for any duration', () => {
+		for (const matchMinutes of [1, 10, 60, 240])
+			for (const teams of [2, 9, 40]) {
+				const cfg = config(teams, [groups(1)], { matchMinutes, pitches: 1 });
+				const { ticks } = phaseTimes(generatePlan(cfg), matchMinutes);
+				expect(ticks.length).toBeGreaterThan(0);
+				expect(ticks.length).toBeLessThanOrEqual(7);
+			}
+	});
+});
 
 describe('parseConfig', () => {
 	it('rejects malformed input', () => {

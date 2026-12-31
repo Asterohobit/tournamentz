@@ -297,3 +297,34 @@ function schedule(drafts: Draft[], first: number, pitches: number) {
 function addMinutes(start: string, minutes: number) {
 	return new Date(Date.parse(`${start}Z`) + minutes * 60_000).toISOString().slice(0, 16);
 }
+
+/** When each phase takes place, with positions in percent on an axis of full hours. */
+export function phaseTimes(matches: PlannedMatch[], matchMinutes: number) {
+	const hour = 60;
+	const minutes = (time: string) => Date.parse(`${time}Z`) / 60_000;
+	const phases = [...new Set(matches.map(({ phase }) => phase))].map((index) => {
+		const starts = matches.filter(({ phase }) => phase === index).map(({ start }) => start);
+		// ISO times sort chronologically.
+		starts.sort();
+		return { index, start: starts[0], end: addMinutes(starts.at(-1)!, matchMinutes) };
+	});
+	const from = Math.floor(minutes(phases[0].start) / hour) * hour;
+	const to = Math.ceil(minutes(phases.at(-1)!.end) / hour) * hour;
+	const position = (time: number) => ((time - from) / (to - from)) * 100;
+
+	// At most 7 labels, so that they fit on phones; whole days for very long tournaments.
+	const hours = (to - from) / hour;
+	const step =
+		hour * ([1, 2, 3, 6, 12].find((s) => hours / s <= 6) ?? Math.ceil(hours / 24 / 6) * 24);
+	const ticks: { time: string; position: number }[] = [];
+	for (let t = Math.ceil(from / step) * step; t <= to; t += step)
+		ticks.push({ time: addMinutes('1970-01-01T00:00', t), position: position(t) });
+
+	return {
+		phases: phases.map((phase) => {
+			const left = position(minutes(phase.start));
+			return { ...phase, left, width: position(minutes(phase.end)) - left };
+		}),
+		ticks
+	};
+}
